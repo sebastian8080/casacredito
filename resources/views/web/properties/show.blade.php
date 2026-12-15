@@ -266,6 +266,20 @@
                         <h2 class="prop-contact-title">¿Te interesa esta propiedad?</h2>
                         <p class="prop-contact-subtitle">Déjanos tus datos y te contactamos</p>
 
+                        @if (session('success'))
+                            <div class="alert alert-success" role="status">{{ session('success') }}</div>
+                        @elseif (session('error'))
+                            <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+                        @endif
+                        @if ($errors->any())
+                            <div class="alert alert-danger" role="alert">
+                                <ul class="mb-0">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                         <form action="{{ route('send.property.inquiry') }}" method="POST" id="formDetailProp">
                             @csrf
                             <div class="prop-form-group">
