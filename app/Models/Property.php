@@ -101,6 +101,26 @@ class Property extends Model
         'visibility'
     ];
 
+    /**
+     * Owner personal data and internal/admin fields: never serialize them
+     * to JSON (public API responses and AJAX search).
+     */
+    protected $hidden = [
+        'owner_name',
+        'identificacion',
+        'phone_number',
+        'owner_email',
+        'owner_address',
+        'cadastral_key',
+        'num_factura',
+        'payment',
+        'deactivate_reason',
+        'activate_reason',
+        'entity_mortgaged',
+        'observations_type_property',
+        'user_id',
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class,'user_id');
