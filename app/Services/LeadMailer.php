@@ -24,14 +24,18 @@ class LeadMailer
      * @param  string  $subject  E-mail subject (may contain user input).
      * @param  string  $title    Heading shown inside the e-mail.
      * @param  array<string, string|null>  $fields  Label => value pairs.
-     * @param  bool  $isHuman  Verified leads go to the sales team, the rest to bot recipients.
+     * @param  bool  $isHuman  Unverified leads are tagged and go to bot recipients if configured.
      * @return bool  Whether every e-mail was accepted for delivery.
      */
     public function send(string $subject, string $title, array $fields, bool $isHuman): bool
     {
-        $recipients = $isHuman
-            ? ($this->config['recipients'] ?? [])
-            : ($this->config['bot_recipients'] ?? []);
+        $recipients = $this->config['recipients'] ?? [];
+
+        // Suspected bots go to a separate inbox when one is configured; otherwise
+        // they still reach the team (tagged) so a misconfiguration never loses leads.
+        if (! $isHuman && ! empty($this->config['bot_recipients'])) {
+            $recipients = $this->config['bot_recipients'];
+        }
 
         if (empty($recipients)) {
             return true;

@@ -56,11 +56,13 @@ class LeadMailerTest extends TestCase
         $this->assertSame('[Bot] Lead', $this->sent[0]['subject']);
     }
 
-    public function test_bot_leads_are_dropped_when_no_bot_recipient_is_configured(): void
+    public function test_bot_leads_fall_back_to_regular_recipients_when_no_bot_inbox_is_configured(): void
     {
-        $this->assertTrue($this->mailer(['bot_recipients' => []])->send('Lead', 'Nuevo Lead', [], false));
+        $this->mailer(['bot_recipients' => []])->send('Lead', 'Nuevo Lead', [], false);
 
-        $this->assertSame([], $this->sent);
+        $this->assertSame(['sales@example.com', 'owner@example.com'], array_column($this->sent, 'to'));
+        $this->assertSame('[Bot] Lead', $this->sent[0]['subject']);
+        $this->assertStringContainsString('Posible bot', $this->sent[0]['body']);
     }
 
     public function test_subject_cannot_inject_headers(): void

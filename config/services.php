@@ -46,7 +46,8 @@ return [
         'reply_to' => env('LEADS_REPLY_TO', 'info@casacredito.com'),
         // Comma-separated list of addresses that receive verified leads.
         'recipients' => array_filter(array_map('trim', explode(',', env('LEADS_RECIPIENTS', 'info@casacredito.com')))),
-        // Comma-separated list of addresses that receive leads flagged as bots (optional).
+        // Comma-separated list of addresses for leads flagged as bots (optional;
+        // when empty they go to the regular recipients tagged as [Bot]).
         'bot_recipients' => array_filter(array_map('trim', explode(',', env('LEADS_BOT_RECIPIENTS', '')))),
     ],
 
