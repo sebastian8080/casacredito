@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Sends lead notifications through PHP's mail(), as the site always has.
+ *
+ * Every user-supplied value is escaped in the e-mail template and the
+ * subject is stripped of line breaks to prevent header injection.
+ */
+class LeadMailer
+{
+    /** @var array */
+    private $config;
+
+    public function __construct(array $config)
+    {
+        $this->config = $config;
+    }
+
+    /**
+     * @param  string  $subject  E-mail subject (may contain user input).
+     * @param  string  $title    Heading shown inside the e-mail.
+     * @param  array<string, string|null>  $fields  Label => value pairs.
+     * @param  bool  $isHuman  Verified leads go to the sales team, the rest to bot recipients.
+     * @return bool  Whether every e-mail was accepted for delivery.
+     */
+    public function send(string $subject, string $title, array $fields, bool $isHuman): bool
+    {
+        $recipients = $isHuman
+            ? ($this->config['recipients'] ?? [])
+            : ($this->config['bot_recipients'] ?? []);
+
+        if (empty($recipients)) {
+            return true;
+        }
+
+        $subject = self::sanitizeHeader(($isHuman ? '' : '[Bot] ') . $subject);
+        $body = view('emails.lead', compact('title', 'fields', 'isHuman'))->render();
+
+        $sent = true;
+        foreach ($recipients as $to) {
+            if (! $this->deliver($to, $subject, $body, $this->headers())) {
+                Log::error('Lead e-mail could not be sent', ['to' => $to, 'subject' => $subject]);
+                $sent = false;
+            }
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Remove line breaks and control characters so a value cannot add headers.
+     */
+    public static function sanitizeHeader(?string $value): string
+    {
+        return trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', strip_tags((string) $value)));
+    }
+
+    protected function headers(): string
+    {
+        return implode("\r\n", [
+            'From: ' . self::sanitizeHeader($this->config['from'] ?? 'leads@casacredito.com'),
+            'Reply-To: ' . self::sanitizeHeader($this->config['reply_to'] ?? 'info@casacredito.com'),
+            'MIME-Version: 1.0',
+            'Content-Type: text/html; charset=UTF-8',
+        ]);
+    }
+
+    protected function deliver(string $to, string $subject, string $body, string $headers): bool
+    {
+        return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers);
+    }
+}

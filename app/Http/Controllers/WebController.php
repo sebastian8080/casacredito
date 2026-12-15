@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Admin\Blog\Article;
 use App\Models\Property;
+use App\Services\LeadMailer;
 use App\Services\RecaptchaVerifier;
 use App\Traits\ResolvesPropertyImages;
 use Illuminate\Http\Request;
@@ -148,80 +149,82 @@ class WebController extends Controller
         return response()->json($cities);
     }
 
-    public function sendlead(Request $request, RecaptchaVerifier $recaptcha)
+    public function sendlead(Request $request, RecaptchaVerifier $recaptcha, LeadMailer $mailer)
     {
+        $data = $request->validate($this->leadRules());
 
-        $isHuman = $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip());
+        $fields = [
+            'Nombre' => trim(($data['name'] ?? '') . ' ' . ($data['lastname'] ?? '')),
+            'Teléfono' => $data['phone'] ?? null,
+            'Email' => $data['email'] ?? null,
+            'Ubicación' => trim(($data['state'] ?? '') . ' ' . ($data['city'] ?? '')),
+        ];
 
-        $message = "<br><strong>Nuevo Lead Creditos</strong>
-                    <br> Nombre: " . strip_tags($request->name) . " " . strip_tags($request->lastname) . "
-                    <br> Telef: " .  strip_tags($request->phone) . "
-                    <br> Email: " .  strip_tags($request->email) . "
-                    <br> Ubicacion: " . strip_tags($request->state) . " " . strip_tags($request->city);
-
-        if ($request->type && $request->mount) {
-            $message .= "
-            <br> Tipo de Credito: " . strip_tags($request->type) . "
-            <br> Monto: $" . strip_tags($request->mount) . "
-            ";
-        } else if ($request->type_propertie) {
-            $message .= "
-                <br> Tipo de Propiedad: " . strip_tags($request->type_propertie) . "
-                <br> Servicio: Avalúo de Propiedad
-            ";
+        if (! empty($data['type']) && ! empty($data['mount'])) {
+            $fields['Tipo de crédito'] = $data['type'];
+            $fields['Monto'] = '$' . $data['mount'];
+        } elseif (! empty($data['type_propertie'])) {
+            $fields['Tipo de propiedad'] = $data['type_propertie'];
+            $fields['Servicio'] = 'Avalúo de Propiedad';
         }
 
-        $message .= "
-        <br> Mensaje: " . strip_tags($request->message) . "
-        <br> Fuente: Website";
+        $fields['Mensaje'] = $data['message'] ?? null;
+        $fields['Fuente'] = 'Website';
 
-        $header = '';
-        $header .= 'From: <leads@casacredito.com>' . "\r\n";
-        $header .= "Reply-To: " . 'info@casacredito.com' . "\r\n";
-        $header .= "MIME-Version: 1.0\r\n";
-        $header .= "Content-type:text/html;charset=UTF-8" . "\r\n";
-        //mail('mvargas@casacredito.com,info@casacredito.com','Lead CasaCredito: '.strip_tags($request->leadName), $message, $header);
-
-        if ($isHuman) {
-            mail('sebas31051999@gmail.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
-            mail('info@casacredito.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
-        } else {
-            mail('sebas31051999@gmail.com', 'Bot Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
-        }
+        $mailer->send(
+            'Lead Casa Credito: ' . ($data['name'] ?? ''),
+            'Nuevo Lead Créditos',
+            $fields,
+            $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip())
+        );
 
         return redirect()->route('web.thank');
     }
 
-    public function sendLeadFromPost(Request $request, RecaptchaVerifier $recaptcha)
+    public function sendLeadFromPost(Request $request, RecaptchaVerifier $recaptcha, LeadMailer $mailer)
     {
+        $data = $request->validate($this->leadRules() + [
+            'service' => 'nullable|string|max:255',
+            'article_title' => 'nullable|string|max:255',
+        ]);
 
-        $isHuman = $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip());
-
-        $message = "<br><strong>Nuevo Lead Creditos</strong>
-                    <br> Nombre: " . strip_tags($request->name) . " " . strip_tags($request->lastname) . "
-                    <br> Telef: " .  strip_tags($request->phone) . "
-                    <br> Email: " .  strip_tags($request->email) . "
-                    <br> Ubicacion: " . strip_tags($request->state) . " " . strip_tags($request->city) . "
-                    <br> Servicio: " . strip_tags($request->service) . "
-                    <br> Monto: $" . strip_tags($request->mount) . "
-                    <br> Mensaje: " . strip_tags($request->message) . "
-                    <br> Fuente: Website - Articulo: " . strip_tags($request->article_title);
-
-        $header = '';
-        $header .= 'From: <leads@casacredito.com>' . "\r\n";
-        $header .= "Reply-To: " . 'info@casacredito.com' . "\r\n";
-        $header .= "MIME-Version: 1.0\r\n";
-        $header .= "Content-type:text/html;charset=UTF-8" . "\r\n";
-        //mail('mvargas@casacredito.com,info@casacredito.com','Lead CasaCredito: '.strip_tags($request->leadName), $message, $header);
-
-        if ($isHuman) {
-            mail('sebas31051999@gmail.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
-            mail('info@casacredito.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
-        } else {
-            mail('sebas31051999@gmail.com', 'Bot Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
-        }
+        $mailer->send(
+            'Lead Casa Credito: ' . ($data['name'] ?? ''),
+            'Nuevo Lead Créditos',
+            [
+                'Nombre' => trim(($data['name'] ?? '') . ' ' . ($data['lastname'] ?? '')),
+                'Teléfono' => $data['phone'] ?? null,
+                'Email' => $data['email'] ?? null,
+                'Ubicación' => trim(($data['state'] ?? '') . ' ' . ($data['city'] ?? '')),
+                'Servicio' => $data['service'] ?? null,
+                'Monto' => isset($data['mount']) ? '$' . $data['mount'] : null,
+                'Mensaje' => $data['message'] ?? null,
+                'Fuente' => 'Website - Artículo: ' . ($data['article_title'] ?? ''),
+            ],
+            $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip())
+        );
 
         return redirect()->route('web.thank');
+    }
+
+    /**
+     * Lenient on purpose: the forms have no error display, so a strict rule
+     * would silently drop real leads. The limits only stop abuse.
+     */
+    private function leadRules(): array
+    {
+        return [
+            'name' => 'nullable|string|max:100',
+            'lastname' => 'nullable|string|max:100',
+            'phone' => 'nullable|string|max:30',
+            'email' => 'nullable|string|max:150',
+            'state' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'type' => 'nullable|string|max:100',
+            'mount' => 'nullable|string|max:30',
+            'type_propertie' => 'nullable|string|max:100',
+            'message' => 'nullable|string|max:5000',
+        ];
     }
 
     public function isMobile()

@@ -59,5 +59,13 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // Public lead forms: enough for a person retrying, not for a spam bot.
+        RateLimiter::for('leads', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by('leads-minute:' . $request->ip()),
+                Limit::perDay(30)->by('leads-day:' . $request->ip()),
+            ];
+        });
     }
 }

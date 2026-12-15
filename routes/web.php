@@ -42,7 +42,7 @@ Route::get('/propiedades-buscar', [ApiController::class, 'listActivatedPropertie
     ->middleware('throttle:60,1')
     ->name('web.properties.search'); //BUSQUEDA PUBLICA (AJAX) SIN EXPONER LA API KEY
 Route::get('/propiedad/{slug}', [PropertieController::class, 'getPropertieBySlug'])->name('web.property.by.slug');
-Route::post('/send-property-inquiry', [PropertieController::class, 'sendPropertyInquiry'])->name('send.property.inquiry'); //ENVIO DE LEAD POR CORREO
+Route::post('/send-property-inquiry', [PropertieController::class, 'sendPropertyInquiry'])->middleware('throttle:leads')->name('send.property.inquiry'); //ENVIO DE LEAD POR CORREO
 
 //NOTARIA USA
 Route::get('/notaria-estados-unidos', [WebController::class, 'showNotaryPage'])->name('web.notaria');
@@ -55,8 +55,8 @@ Route::get('/politicas-de-privacidad', [WebController::class, 'politicas'])->nam
 Route::get('/terminos-y-condiciones', [WebController::class, 'terminos'])->name('web.terminos');
 
 Route::get('/getcities/{idState}', [WebController::class, 'getcities'])->name('getcities');
-Route::post('/sendlead', [WebController::class, 'sendlead'])->name('sendlead');
-Route::post('/sendleadpost', [WebController::class, 'sendLeadFromPost'])->name('sendlead.post'); //RUTA PARA ENVIAR LA INFORMACION DEL FORMULARIO QUE SE ENCUENTRA EN LOS ARTICULOS
+Route::post('/sendlead', [WebController::class, 'sendlead'])->middleware('throttle:leads')->name('sendlead');
+Route::post('/sendleadpost', [WebController::class, 'sendLeadFromPost'])->middleware('throttle:leads')->name('sendlead.post'); //RUTA PARA ENVIAR LA INFORMACION DEL FORMULARIO QUE SE ENCUENTRA EN LOS ARTICULOS
 
 Route::prefix('en')->name('en.')->group(function () {
     Route::get('/privacy-policy',    [WebController::class, 'privacyPolicy'])->name('privacy');

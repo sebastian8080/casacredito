@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Propertie;
 
 use App\Http\Controllers\Controller;
+use App\Services\LeadMailer;
+use App\Services\RecaptchaVerifier;
 use App\Traits\ResolvesPropertyImages;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
@@ -154,64 +156,34 @@ class PropertieController extends Controller
         return $environments;
     }
 
-    public function sendPropertyInquiry(Request $request)
+    public function sendPropertyInquiry(Request $request, RecaptchaVerifier $recaptcha, LeadMailer $mailer)
     {
-        // Validar los campos del formulario
-        $request->validate([
-            'fname' => 'required|string|max:255',
-            'flastname' => 'required|string|max:255',
-            'tlf' => 'required|numeric',
-            'email' => 'required|email',
-            'message' => 'required|string',
-            'interest' => 'required|string',
+        $data = $request->validate([
+            'fname' => 'required|string|max:100',
+            'flastname' => 'required|string|max:100',
+            'tlf' => 'required|numeric|digits_between:7,15',
+            'email' => 'required|email|max:150',
+            'message' => 'required|string|max:5000',
+            'interest' => 'required|string|max:50',
         ]);
 
-        // Recopilar los datos del formulario
-        $fname = $request->input('fname');
-        $flastname = $request->input('flastname');
-        $tlf = $request->input('tlf');
-        $email = $request->input('email');
-        $message = $request->input('message');
-        $interest = $request->input('interest');
+        $sent = $mailer->send(
+            'Nueva consulta de propiedad: ' . $data['interest'],
+            'Consulta de Propiedad',
+            [
+                'Nombre' => $data['fname'] . ' ' . $data['flastname'],
+                'Teléfono' => $data['tlf'],
+                'Email' => $data['email'],
+                'Interés en la propiedad (Código)' => $data['interest'],
+                'Mensaje' => $data['message'],
+                'Fuente' => 'Formulario de propiedad - Grupo Housing',
+            ],
+            $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip())
+        );
 
-        // Personalizar el contenido del correo
-        $emailContent = "
-            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
-                <div style='background-color: #C61617; padding: 15px; text-align: center; border-radius: 10px 10px 0 0;'>
-                    <h1 style='color: #ffffff; margin: 0;'>Consulta de Propiedad</h1>
-                </div>
-                <div style='padding: 20px; background-color: #f9f9f9; border-radius: 0 0 10px 10px;'>
-                    <h2 style='color: #242B40;'>Detalles de la consulta:</h2>
-                    <p style='color: #555;'><strong>Nombre:</strong> $fname $flastname</p>
-                    <p style='color: #555;'><strong>Teléfono:</strong> $tlf</p>
-                    <p style='color: #555;'><strong>Email:</strong> $email</p>
-                    <p style='color: #555;'><strong>Interés en la propiedad (Código):</strong> $interest</p>
-                    <p style='color: #555;'><strong>Mensaje:</strong> $message</p>
-                    
-                    <hr style='border: 1px solid #ddd; margin: 20px 0;'>
-
-                    <p style='color: #999; text-align: center; font-size: 12px;'>
-                        Este correo fue enviado desde un formulario de Grupo Housing. Contactarse lo antes posible con el cliente.
-                    </p>
-                </div>
-            </div>
-        ";
-
-        $to = "info@casacredito.com";
-
-        // Configurar el encabezado del correo
-        $headers = "From: leads@casacredito.com\r\n";
-        $headers .= "Reply-To: info@casacredito.com\r\n";
-        $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-
-        mail('sebas31051999@gmail.com', 'Nueva consulta de propiedad', $emailContent, $headers);
-
-        // Enviar el correo
-        if (mail($to, 'Nueva consulta de propiedad', $emailContent, $headers)) {
-            return back()->with('success', 'Su consulta ha sido enviada correctamente.');
-        } else {
-            return back()->with('error', 'Hubo un error al enviar su consulta. Intente nuevamente.');
-        }
+        return $sent
+            ? back()->with('success', 'Su consulta ha sido enviada correctamente.')
+            : back()->with('error', 'Hubo un error al enviar su consulta. Intente nuevamente.');
     }
 
     // Ejemplo de función para buscar el tipo de propiedad
