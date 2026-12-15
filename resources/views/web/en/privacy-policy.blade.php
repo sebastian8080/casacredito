@@ -1,5 +1,7 @@
 @extends('layouts.web')
 
+@section('lang', 'en')
+
 @section('head')
     <title>Privacy Policy | Casa Crédito</title>
     <meta name="description" content="Learn how Casa Crédito protects and handles your personal information. Your privacy is our priority.">

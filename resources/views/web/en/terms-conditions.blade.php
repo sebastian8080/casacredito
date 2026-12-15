@@ -1,5 +1,7 @@
 @extends('layouts.web')
 
+@section('lang', 'en')
+
 @section('head')
     <title>Terms and Conditions | Casa Crédito</title>
     <meta name="description" content="Read the terms and conditions of use for Casa Crédito services. Know your rights and responsibilities.">

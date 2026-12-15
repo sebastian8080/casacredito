@@ -34,6 +34,17 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('6Le1UsshAAAAAL93VxqsJYCa67mrcNIP1q3C99v5', false);
     }
 
+    public function test_spanish_pages_declare_spanish_language(): void
+    {
+        $this->get('/')->assertSee('<html lang="es">', false);
+    }
+
+    public function test_english_pages_declare_english_language(): void
+    {
+        $this->get('/en/privacy-policy')->assertOk()->assertSee('<html lang="en">', false);
+        $this->get('/en/terms-conditions')->assertOk()->assertSee('<html lang="en">', false);
+    }
+
     public function publicRoutes(): array
     {
         return [

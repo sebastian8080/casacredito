@@ -51,7 +51,6 @@ Route::get('/notaria-estados-unidos', [WebController::class, 'showNotaryPage'])-
 Route::get('/blog', [WebController::class, 'blog'])->name('web.blog');
 Route::get('/blog/{slug}', [WebController::class, 'showArticle'])->name('web.article');
 
-Route::get('/politicas-de-privacidad', [WebController::class, 'politicas'])->name('web.politicas');
 Route::get('/terminos-y-condiciones', [WebController::class, 'terminos'])->name('web.terminos');
 
 Route::get('/getcities/{idState}', [WebController::class, 'getcities'])->name('getcities');
