@@ -136,7 +136,12 @@ class WebController extends Controller
     public function showArticle($slug)
     {
 
-        $article = Article::where('slug', $slug)->first();
+        // Drafts are only visible to logged-in editors.
+        $article = Article::where('slug', $slug)
+            ->when(! auth()->check(), function ($query) {
+                $query->where('status', 1);
+            })
+            ->firstOrFail();
 
         $states = DB::table('info_states')->where('country_id', 63)->get();
 
