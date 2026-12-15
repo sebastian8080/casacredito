@@ -113,7 +113,7 @@
     </style>
 </head>
 @php
-    $ismobile = is_numeric(strpos(strtolower($_SERVER["HTTP_USER_AGENT"]), "mobile"));
+    $ismobile = \Illuminate\Support\Str::contains(strtolower((string) request()->userAgent()), 'mobile');
 @endphp
 <body>
     <!-- Google Tag Manager (noscript) -->

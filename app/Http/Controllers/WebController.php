@@ -8,6 +8,7 @@ use App\Traits\ResolvesPropertyImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class WebController extends Controller
 {
@@ -231,7 +232,7 @@ class WebController extends Controller
 
     public function isMobile()
     {
-        return is_numeric(strpos(strtolower($_SERVER["HTTP_USER_AGENT"]), "mobile"));
+        return Str::contains(strtolower((string) request()->userAgent()), 'mobile');
     }
 
     public function politicas()
