@@ -25,6 +25,15 @@ class PublicPagesTest extends TestCase
         $this->get($uri)->assertOk();
     }
 
+    public function test_layout_uses_configured_recaptcha_site_key(): void
+    {
+        config(['services.recaptcha.site_key' => 'configured-site-key']);
+
+        $this->get('/contacto')
+            ->assertSee('"configured-site-key"', false)
+            ->assertDontSee('6Le1UsshAAAAAL93VxqsJYCa67mrcNIP1q3C99v5', false);
+    }
+
     public function publicRoutes(): array
     {
         return [

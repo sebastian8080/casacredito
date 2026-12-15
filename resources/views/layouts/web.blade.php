@@ -38,25 +38,70 @@
 
 
     <script>
-        document.addEventListener('submit', function(e){
-            e.preventDefault();
-            grecaptcha.ready(function() {
-            grecaptcha.execute(@json(config('services.recaptcha.site_key')), {action: 'submit'}).then(function(token) {
-              
-                let form = e.target;
+        (function () {
+            var siteKey = @json(config('services.recaptcha.site_key'));
+            var TIMEOUT_MS = 4000;
+            var loader = null;
 
-                let input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'g-recaptcha-response';
-                input.value = token;
+            // Loads reCAPTCHA v3 once; resolves with grecaptcha or null if unavailable.
+            window.loadRecaptcha = function () {
+                if (!siteKey) return Promise.resolve(null);
+                if (loader) return loader;
 
-                form.appendChild(input);
+                loader = new Promise(function (resolve) {
+                    if (window.grecaptcha && window.grecaptcha.execute) return resolve(window.grecaptcha);
 
-                form.submit();
+                    var script = document.createElement('script');
+                    script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey);
+                    script.async = true;
+                    script.onload = function () { window.grecaptcha.ready(function () { resolve(window.grecaptcha); }); };
+                    script.onerror = function () { resolve(null); };
+                    document.head.appendChild(script);
+                });
 
-          });
-        });
-        });
+                return loader;
+            };
+
+            function getToken() {
+                var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, TIMEOUT_MS); });
+                var token = window.loadRecaptcha().then(function (grecaptcha) {
+                    return grecaptcha ? grecaptcha.execute(siteKey, { action: 'submit' }) : null;
+                }).catch(function () { return null; });
+
+                return Promise.race([token, timeout]);
+            }
+
+            function isProtected(form) {
+                return form instanceof HTMLFormElement && (form.getAttribute('method') || 'get').toLowerCase() === 'post';
+            }
+
+            // Start loading reCAPTCHA as soon as the visitor interacts with a form.
+            document.addEventListener('focusin', function (e) {
+                if (e.target.form && isProtected(e.target.form)) window.loadRecaptcha();
+            });
+
+            document.addEventListener('submit', function (e) {
+                var form = e.target;
+                if (!isProtected(form)) return;
+
+                e.preventDefault();
+                if (form.dataset.submitting === '1') return;
+                form.dataset.submitting = '1';
+
+                // Never lose a lead: if reCAPTCHA fails or is blocked, submit without a
+                // token and let the server flag it.
+                getToken().then(function (token) {
+                    if (token) {
+                        var input = form.querySelector('input[name="g-recaptcha-response"]') || document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'g-recaptcha-response';
+                        input.value = token;
+                        form.appendChild(input);
+                    }
+                    HTMLFormElement.prototype.submit.call(form);
+                });
+            });
+        })();
     </script>
 
     <style>
@@ -349,9 +394,7 @@
         }
 
         setTimeout(function() {
-            let script = document.createElement('script');
-            script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(@json(config('services.recaptcha.site_key')));
-            document.head.appendChild(script);
+            window.loadRecaptcha();
 
             let script2 = document.createElement('script');
             script2.src = 'https://www.googletagmanager.com/gtag/js?id=G-6VW469F5K3'; // Reemplaza con la URL de tu script
