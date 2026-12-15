@@ -522,10 +522,8 @@
             prevBtn.classList.remove('disabled');
             nextBtn.classList.remove('disabled');
 
-            fetch(`/api/list-activated-properties?page=${page}&${queryString}`, {
-                headers: {
-                    'api-key': 'Cc2022*@Notify'
-                }
+            fetch(`{{ route('web.properties.search') }}?page=${page}&${queryString}`, {
+                headers: { 'Accept': 'application/json' }
             })
             .then(response => response.json())
             .then(data => {

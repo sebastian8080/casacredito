@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApiController;
 use App\Http\Controllers\Propertie\PropertieController;
 use App\Http\Controllers\WebController;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,9 @@ Route::get('/microcreditos', [WebController::class, 'microcreditos'])->name('web
 
 //PROPIEDADES DE GRUPO HOUSING
 Route::get('/propiedades/{search?}', [PropertieController::class, 'showPropertiesPage'])->name('web.properties');
+Route::get('/propiedades-buscar', [ApiController::class, 'listActivatedProperties'])
+    ->middleware('throttle:60,1')
+    ->name('web.properties.search'); //BUSQUEDA PUBLICA (AJAX) SIN EXPONER LA API KEY
 Route::get('/propiedad/{slug}', [PropertieController::class, 'getPropertieBySlug'])->name('web.property.by.slug');
 Route::post('/send-property-inquiry', [PropertieController::class, 'sendPropertyInquiry'])->name('send.property.inquiry'); //ENVIO DE LEAD POR CORREO
 
