@@ -16,16 +16,14 @@ class ApiKeyValidate
      */
     public function handle(Request $request, Closure $next)
     {
-        $key = $request->headers->get('api-key');
+        $expected = (string) config('services.properties_api.key');
+        $given = (string) $request->header('api-key');
 
-        if(isset($key) && $key === "Cc2022*@Notify"){
+        if ($expected !== '' && hash_equals($expected, $given)) {
             return $next($request);
-        } else {
-            return response()->json([
-                'error' => 'unauthorized'
-            ], 401);
         }
 
+        return response()->json(['error' => 'unauthorized'], 401);
 
     }
 }

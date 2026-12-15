@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Admin\Blog\Article;
 use App\Models\Property;
+use App\Services\RecaptchaVerifier;
 use App\Traits\ResolvesPropertyImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class WebController extends Controller
@@ -148,13 +148,10 @@ class WebController extends Controller
         return response()->json($cities);
     }
 
-    public function sendlead(Request $request)
+    public function sendlead(Request $request, RecaptchaVerifier $recaptcha)
     {
 
-        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => '6Le1UsshAAAAAInuqh1QQ_C3jCx6YQAn_tDBNnOO',
-            'response' => $request->input('g-recaptcha-response')
-        ])->object();
+        $isHuman = $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip());
 
         $message = "<br><strong>Nuevo Lead Creditos</strong>
                     <br> Nombre: " . strip_tags($request->name) . " " . strip_tags($request->lastname) . "
@@ -185,7 +182,7 @@ class WebController extends Controller
         $header .= "Content-type:text/html;charset=UTF-8" . "\r\n";
         //mail('mvargas@casacredito.com,info@casacredito.com','Lead CasaCredito: '.strip_tags($request->leadName), $message, $header);
 
-        if ($response->success && $response->score >= 0.7) {
+        if ($isHuman) {
             mail('sebas31051999@gmail.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
             mail('info@casacredito.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
         } else {
@@ -195,13 +192,10 @@ class WebController extends Controller
         return redirect()->route('web.thank');
     }
 
-    public function sendLeadFromPost(Request $request)
+    public function sendLeadFromPost(Request $request, RecaptchaVerifier $recaptcha)
     {
 
-        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => '6Le1UsshAAAAAInuqh1QQ_C3jCx6YQAn_tDBNnOO',
-            'response' => $request->input('g-recaptcha-response')
-        ])->object();
+        $isHuman = $recaptcha->passes($request->input('g-recaptcha-response'), $request->ip());
 
         $message = "<br><strong>Nuevo Lead Creditos</strong>
                     <br> Nombre: " . strip_tags($request->name) . " " . strip_tags($request->lastname) . "
@@ -220,7 +214,7 @@ class WebController extends Controller
         $header .= "Content-type:text/html;charset=UTF-8" . "\r\n";
         //mail('mvargas@casacredito.com,info@casacredito.com','Lead CasaCredito: '.strip_tags($request->leadName), $message, $header);
 
-        if ($response->success && $response->score >= 0.7) {
+        if ($isHuman) {
             mail('sebas31051999@gmail.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
             mail('info@casacredito.com', 'Lead Casa Credito: ' . strip_tags($request->name), $message, $header);
         } else {

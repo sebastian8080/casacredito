@@ -11,8 +11,6 @@
     <!-- Styles -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet" defer>
 
-    {{-- Recaptcha --}}
-    {{-- <script src="https://www.google.com/recaptcha/api.js?render=6Le1UsshAAAAAL93VxqsJYCa67mrcNIP1q3C99v5"></script> --}}
 
     @if (request()->getHost() === 'casacredito.com')
         <!-- Google tag (gtag.js) -->
@@ -43,7 +41,7 @@
         document.addEventListener('submit', function(e){
             e.preventDefault();
             grecaptcha.ready(function() {
-            grecaptcha.execute('6Le1UsshAAAAAL93VxqsJYCa67mrcNIP1q3C99v5', {action: 'submit'}).then(function(token) {
+            grecaptcha.execute(@json(config('services.recaptcha.site_key')), {action: 'submit'}).then(function(token) {
               
                 let form = e.target;
 
@@ -352,7 +350,7 @@
 
         setTimeout(function() {
             let script = document.createElement('script');
-            script.src = 'https://www.google.com/recaptcha/api.js?render=6Le1UsshAAAAAL93VxqsJYCa67mrcNIP1q3C99v5'; // Reemplaza con la URL de tu script
+            script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(@json(config('services.recaptcha.site_key')));
             document.head.appendChild(script);
 
             let script2 = document.createElement('script');

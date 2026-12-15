@@ -30,4 +30,24 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret' => env('RECAPTCHA_SECRET_KEY'),
+        'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.7),
+    ],
+
+    'properties_api' => [
+        'url' => env('API_BASE_URL'),
+        'key' => env('PROPERTIES_API_KEY'),
+    ],
+
+    'leads' => [
+        'from' => env('LEADS_FROM_ADDRESS', 'leads@casacredito.com'),
+        'reply_to' => env('LEADS_REPLY_TO', 'info@casacredito.com'),
+        // Comma-separated list of addresses that receive verified leads.
+        'recipients' => array_filter(array_map('trim', explode(',', env('LEADS_RECIPIENTS', 'info@casacredito.com')))),
+        // Comma-separated list of addresses that receive leads flagged as bots (optional).
+        'bot_recipients' => array_filter(array_map('trim', explode(',', env('LEADS_BOT_RECIPIENTS', '')))),
+    ],
+
 ];

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Propertie;
 
 use App\Http\Controllers\Controller;
 use App\Traits\ResolvesPropertyImages;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -11,82 +12,20 @@ class PropertieController extends Controller
 {
     use ResolvesPropertyImages;
 
-    // public function showPropertiesPage(Request $request, $search = null){
-
-    //     $apiUrl = env('API_BASE_URL');
-
-    //     $initialPage = $request->get('page', 1); // Obtener la página inicial (por defecto, 1)
-
-    //     // Procesar $search para eliminar "-en-" y separar términos
-    //     $cleanedSearch = $search ? str_replace('-en-', '-', $search) : null;
-    //     $searchTerms = $cleanedSearch ? explode('-', $cleanedSearch) : [];
-
-    //     // Detectar tipo de propiedad, operación y ubicación
-    //     $propertyType = null;
-    //     $operationType = null;
-    //     $location = null;
-
-    //     // Listas de mapeo para detectar los términos
-    //     $propertyTypes = ['casas', 'departamentos', 'terrenos', 'quintas', 'haciendas', 'casas comerciales', 'locales comerciales'];
-    //     $operationTypes = ['venta', 'renta', 'alquiler'];
-
-    //     // Validar tipos de propiedad de dos palabras antes de procesar los términos
-    //     $twoWordProperties = ['casas comerciales', 'locales comerciales'];
-
-    //     // Comprobar si el search contiene algún tipo de propiedad de dos palabras
-    //     foreach ($twoWordProperties as $twoWordProperty) {
-    //         if (str_contains($cleanedSearch, str_replace(' ', '-', $twoWordProperty))) {
-    //             $propertyType = $twoWordProperty;
-    //             // Eliminar el tipo de propiedad detectado del search para procesar el resto
-    //             $cleanedSearch = str_replace(str_replace(' ', '-', $twoWordProperty), '', $cleanedSearch);
-    //             break;
-    //         }
-    //     }
-
-    //     // Procesar el resto de los términos
-    //     $searchTerms = $cleanedSearch ? explode('-', $cleanedSearch) : [];
-
-    //     foreach ($searchTerms as $term) {
-    //         $lowerTerm = strtolower($term);
-    //         if (!$propertyType && in_array($lowerTerm, $propertyTypes)) {
-    //             $propertyType = $lowerTerm;
-    //         } elseif (in_array($lowerTerm, $operationTypes)) {
-    //             $operationType = $lowerTerm;
-    //         } elseif (!empty($lowerTerm)) {
-    //             $location = $location ? $location . ' ' . $term : $term;
-    //         }
-    //     }
-
-    //     // Preparar los parámetros para la API
-    //     $queryParams = [
-    //         'property_type' => $propertyType,
-    //         'listing_title' => $operationType,
-    //         'location_code' => $location,
-    //         'page' => $initialPage,
-    //     ];
-
-    //     $response = Http::withHeaders([
-    //         'api-key' => 'Cc2022*@Notify'
-    //     ])->get($apiUrl . '/list-activated-properties', $queryParams);
-
-    //     // Comprobar si la solicitud fue exitosa
-    //     if ($response->successful()) {
-    //         // Obtener los datos de la respuesta
-    //         $properties = $response->json();
-
-    //         // Pasar los datos a la vista
-    //         return view('web.properties.index', compact('properties'));
-    //     } else {
-    //         // Manejar errores, como una clave API incorrecta
-    //         abort(401, 'Unauthorized');
-    //     }
-
-    // }
+    /**
+     * HTTP client for the internal properties API.
+     */
+    private function propertiesApi(): PendingRequest
+    {
+        return Http::baseUrl(rtrim((string) config('services.properties_api.url'), '/') . '/')
+            ->withHeaders(['api-key' => (string) config('services.properties_api.key')])
+            ->acceptJson()
+            ->timeout(10);
+    }
 
     public function showPropertiesPage(Request $request, $search = null)
     {
 
-        $apiUrl = env('API_BASE_URL');
         $initialPage = $request->get('page', 1);
 
         $cleanedSearch = $search ? str_replace('-en-', '-', $search) : null;
@@ -102,7 +41,7 @@ class PropertieController extends Controller
         $twoWordProperties = ['casas comerciales', 'locales comerciales'];
 
         foreach ($twoWordProperties as $twoWordProperty) {
-            if (str_contains($cleanedSearch, str_replace(' ', '-', $twoWordProperty))) {
+            if (str_contains((string) $cleanedSearch, str_replace(' ', '-', $twoWordProperty))) {
                 $propertyType = $twoWordProperty;
                 $cleanedSearch = str_replace(str_replace(' ', '-', $twoWordProperty), '', $cleanedSearch);
                 break;
@@ -129,11 +68,7 @@ class PropertieController extends Controller
             'page' => $initialPage,
         ];
 
-        $response = Http::withHeaders([
-            'api-key' => 'Cc2022*@Notify'
-        ])->get($apiUrl . '/list-activated-properties', $queryParams);
-
-        //return $response->json();
+        $response = $this->propertiesApi()->get('list-activated-properties', $queryParams);
 
         if ($response->successful()) {
             $properties = $response->json();
@@ -145,17 +80,10 @@ class PropertieController extends Controller
 
     public function getPropertieBySlug($slug)
     {
-        $apiUrl = env('API_BASE_URL');
-        $apiKey = 'Cc2022*@Notify';
-
-        $response_details = Http::withHeaders([
-            'api-key' => $apiKey
-        ])->get($apiUrl . "/get-details");
+        $response_details = $this->propertiesApi()->get('get-details');
         $details = $response_details->json();
 
-        $response = Http::withHeaders([
-            'api-key' => $apiKey
-        ])->get($apiUrl . "/get-property-by-slug/{$slug}");
+        $response = $this->propertiesApi()->get('get-property-by-slug/' . rawurlencode($slug));
 
         if ($response->status() !== 200 || $response->failed()) {
             return redirect()->route('web.properties')->with('error', 'Propiedad no encontrada (HTTP Error).');
@@ -181,15 +109,11 @@ class PropertieController extends Controller
             return redirect()->route('web.properties')->with('error', 'La propiedad está incompleta.');
         }
 
-        $response_type = Http::withHeaders([
-            'api-key' => $apiKey
-        ])->get($apiUrl . "/type-of-property/{$listingType}");
+        $response_type = $this->propertiesApi()->get('type-of-property/' . rawurlencode($listingType));
 
         $property_type = $response_type->json();
 
-        $response_transaction = Http::withHeaders([
-            'api-key' => $apiKey
-        ])->get($apiUrl . "/transaction-property-type/{$property['listingtypestatus']}");
+        $response_transaction = $this->propertiesApi()->get('transaction-property-type/' . rawurlencode((string) ($property['listingtypestatus'] ?? '')));
 
         $property_transaction = $response_transaction->json();
 
@@ -203,11 +127,7 @@ class PropertieController extends Controller
     public function getServices()
     {
 
-        $apiUrl = env('API_BASE_URL');
-
-        $response_services = Http::withHeaders([
-            'api-key' => 'Cc2022*@Notify'
-        ])->get($apiUrl . "/get-services");
+        $response_services = $this->propertiesApi()->get('get-services');
 
         $services = $response_services->json();
 
@@ -217,11 +137,7 @@ class PropertieController extends Controller
     public function getGeneralCharacteristics()
     {
 
-        $apiUrl = env('API_BASE_URL');
-
-        $response_general_characteristics = Http::withHeaders([
-            'api-key' => 'Cc2022*@Notify'
-        ])->get($apiUrl . "/get-general-characteristics");
+        $response_general_characteristics = $this->propertiesApi()->get('get-general-characteristics');
 
         $general_characteristics = $response_general_characteristics->json();
 
@@ -231,11 +147,7 @@ class PropertieController extends Controller
     public function getEnvironments()
     {
 
-        $apiUrl = env('API_BASE_URL');
-
-        $response_environments = Http::withHeaders([
-            'api-key' => 'Cc2022*@Notify'
-        ])->get($apiUrl . "/get-environments");
+        $response_environments = $this->propertiesApi()->get('get-environments');
 
         $environments = $response_environments->json();
 

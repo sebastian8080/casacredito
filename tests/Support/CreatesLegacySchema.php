@@ -82,4 +82,14 @@ trait CreatesLegacySchema
             $table->timestamps();
         });
     }
+
+    protected function createListingCatalogTables(): void
+    {
+        foreach (['listing_characteristics', 'listing_services', 'listing_general_characteristics', 'listing_environments', 'listing_status'] as $name) {
+            Schema::create($name, function (Blueprint $table) {
+                $table->id();
+                $table->string('title')->nullable();
+            });
+        }
+    }
 }
